@@ -1,0 +1,6 @@
+build/
+build-asan/
+web/node_modules/
+web/dist/
+web/test-results/
+__pycache__/

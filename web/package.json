@@ -1,0 +1,16 @@
+{
+  "name": "hornwright-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "build": "tsc -p tsconfig.build.json && node scripts/build.mjs",
+    "test": "node test/run.ts",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/node": "22.15.0",
+    "typescript": "5.9.3"
+  }
+}

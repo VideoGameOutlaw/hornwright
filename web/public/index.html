@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hornwright</title>
+<meta name="description" content="Grow Prolog search trees as pedigree charts and watch constraint domains shrink.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the chart</a>
+<header>
+  <div class="crest" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 6v14M14 34v-8h36v8M14 34v8M50 34v8M32 20v6" /><circle cx="32" cy="6" r="4"/><rect x="6" y="42" width="16" height="12"/><rect x="42" y="42" width="16" height="12"/></svg></div>
+  <div>
+    <h1>Hornwright</h1>
+    <p class="lede">Every Prolog answer has a lineage. Plant a program, ask it a question, and watch the family tree of goals grow, fail, and be cut back.</p>
+  </div>
+</header>
+<nav aria-label="Views">
+  <div role="tablist" aria-label="Views">
+    <button role="tab" id="tab-search" aria-controls="view-search" aria-selected="true">Search tree</button>
+    <button role="tab" id="tab-domains" aria-controls="view-domains" aria-selected="false" tabindex="-1">Domains</button>
+    <button role="tab" id="tab-proof" aria-controls="view-proof" aria-selected="false" tabindex="-1">Proofs</button>
+  </div>
+</nav>
+<main id="main" tabindex="-1">
+<section id="view-search" role="tabpanel" aria-labelledby="tab-search">
+  <div class="bench">
+    <div class="sheet">
+      <label for="example">Example</label>
+      <select id="example"></select>
+      <label for="program">Program</label>
+      <textarea id="program" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <label for="query">Query</label>
+      <input id="query" type="text" spellcheck="false" autocapitalize="off" autocomplete="off">
+      <div class="keys">
+        <button id="plant" class="main">Plant</button>
+        <button id="step">Step</button>
+        <button id="play" aria-pressed="false">Play</button>
+        <button id="answer">Next answer</button>
+      </div>
+      <label for="speed">Pace</label>
+      <input id="speed" type="range" min="1" max="10" value="5">
+      <p id="status" class="status" role="status"></p>
+      <h2>Answers</h2>
+      <ol id="answers" class="answers"></ol>
+      <pre id="output" class="output" hidden></pre>
+    </div>
+    <div class="scroll">
+      <p id="note" class="note"></p>
+      <div id="chart" class="chart" tabindex="-1"></div>
+      <ul class="legend" aria-label="Legend">
+        <li><i class="k live"></i>expanded goal</li><li><i class="k current"></i>working here</li><li><i class="k seal"></i>untried branches</li><li><i class="k failed"></i>failed</li><li><i class="k pruned"></i>cut away</li><li><i class="k solution"></i>answer</li>
+      </ul>
+      <div id="detail" class="detail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+<section id="view-domains" role="tabpanel" aria-labelledby="tab-domains" hidden>
+  <div class="bench">
+    <div class="sheet">
+      <label for="fd-kind">Puzzle</label>
+      <select id="fd-kind"></select>
+      <div class="keys">
+        <button id="fd-step" class="main">Step</button>
+        <button id="fd-play" aria-pressed="false">Play</button>
+        <button id="fd-finish">Finish</button>
+        <button id="fd-reset">Reset</button>
+      </div>
+      <p id="fd-status" class="status" role="status"></p>
+      <dl class="tally"><div><dt>Guesses</dt><dd id="fd-guesses">0</dd></div><div><dt>Values removed</dt><dd id="fd-pruned">0</dd></div><div><dt>Dead ends</dt><dd id="fd-fails">0</dd></div></dl>
+      <h2>Ledger</h2>
+      <ol id="fd-log" class="ledger"></ol>
+    </div>
+    <div class="scroll">
+      <p id="fd-note" class="note"></p>
+      <div id="board" class="board"></div>
+    </div>
+  </div>
+</section>
+<section id="view-proof" role="tabpanel" aria-labelledby="tab-proof" hidden>
+  <div class="bench">
+    <div class="sheet">
+      <label for="proof-pick">Proof exported by the C system</label>
+      <select id="proof-pick"></select>
+      <label for="proof-json">Or paste the output of <code>proof_json/2</code></label>
+      <textarea id="proof-json" rows="8" spellcheck="false"></textarea>
+      <div class="keys"><button id="proof-show" class="main">Draw</button></div>
+      <p id="proof-status" class="status" role="status"></p>
+    </div>
+    <div class="scroll">
+      <p class="note">A proof keeps only what succeeded: each plate is a goal, and the line under it names the clause that established it.</p>
+      <div id="proof-chart" class="chart" tabindex="-1"></div>
+      <div id="proof-detail" class="detail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><p>The trees are grown by a small interpreter written in TypeScript for this page; it is tested against the C system on the same random programs. <a href="https://github.com/VideoGameOutlaw/hornwright">Source</a></p></footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
