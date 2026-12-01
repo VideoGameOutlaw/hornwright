@@ -1,7 +1,7 @@
 """Planted bugs: each mutation must be caught by at least one suite.
 
 usage: mutants.py [text]   only mutants whose description contains text."""
-import os, shutil, subprocess, sys, tempfile
+import os, resource, shutil, signal, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ISO, DIFF, STRESS = "iso", "diff", "stress"
 MUTANTS = [
@@ -37,11 +37,22 @@ def suite(name, binary, t):
     elif name == DIFF: cmd = [sys.executable, os.path.join(tests, "oracle", "diff.py"), binary, "1", "400"]
     elif name == STRESS: cmd = [sys.executable, os.path.join(tests, "suites.py"), binary, "gcstress"]
     else: cmd = [sys.executable, os.path.join(tests, "suites.py"), binary, name]
-    try: return run(cmd, timeout=90, stdin=subprocess.DEVNULL).returncode != 0
-    except subprocess.TimeoutExpired: return True
+    # A mutant may loop or eat memory: bound both, and stop its whole process group when time is up.
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                         preexec_fn=limit_memory, env={**os.environ, "HORNWRIGHT_HEAP_MB": "512"})
+    try: return p.wait(timeout=90) != 0
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+        return True
+def limit_memory():
+    try: resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30))
+    except (ValueError, OSError): pass  # macOS does not support this limit
 def main():
     missed = 0
     todo = [m for m in MUTANTS if len(sys.argv) < 2 or sys.argv[1] in m[0]]
+    # The unmutated program must pass under the same limits, or every "caught" below would mean nothing.
+    todo.insert(0, ("no mutation", "src/vm.c", "", "", sorted({x for m in todo for x in m[4]})))
     for name, path, old, new, suites in todo:
         t = tempfile.mkdtemp(prefix="hornwright-mutant-")
         for d in ("src", "lib", "tools", "tests"): shutil.copytree(os.path.join(ROOT, d), os.path.join(t, d))
@@ -53,10 +64,16 @@ def main():
         b = run(["make", "-j4", "-C", t, "CFLAGS=-O1 -Wno-unused -Wno-unused-parameter -Wno-unreachable-code"])
         if b.returncode: print("build failed:", name, b.stderr[-300:]); missed += 1
         else:
+            if name == "no mutation":
+                bad = [x for x in suites if suite(x, os.path.join(t, "build", "hornwright"), t)]
+                print("baseline %s" % ("fails: " + " ".join(bad) if bad else "passes %d suites" % len(suites)), flush=True)
+                shutil.rmtree(t)
+                if bad: sys.exit(1)
+                continue
             by = next((x for x in suites if suite(x, os.path.join(t, "build", "hornwright"), t)), None)
             print("%-8s %-48s %s" % ("caught" if by else "MISSED", name, by or ""), flush=True)
             missed += by is None
         shutil.rmtree(t)
-    print("planted bugs: %d of %d caught" % (len(todo) - missed, len(todo)))
+    print("planted bugs: %d of %d caught" % (len(todo) - 1 - missed, len(todo) - 1))
     return 1 if missed else 0
 sys.exit(main())
